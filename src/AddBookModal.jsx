@@ -1,7 +1,12 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import "./App.css";
 
-export default function AddBookModal({ isOpen, onClose, onAddBook }) {
+export default function AddBookModal({
+    isOpen,
+    onClose,
+    onAddBook,
+    editingBook,
+}) {
     const [formData, setFormData] = useState({
         title: "",
         author: "",
@@ -11,6 +16,32 @@ export default function AddBookModal({ isOpen, onClose, onAddBook }) {
         pages: "",
         imageUrl: "",
     });
+
+    // Populate form when editing
+    useEffect(() => {
+        if (editingBook) {
+            setFormData({
+                title: editingBook.title || "",
+                author: editingBook.author || "",
+                publisher: editingBook.publisher || "",
+                publicationYear: editingBook.publicationYear || "",
+                language: editingBook.language || "",
+                pages: editingBook.pages || "",
+                imageUrl: editingBook.image || "",
+            });
+        } else {
+            // Reset form when not editing
+            setFormData({
+                title: "",
+                author: "",
+                publisher: "",
+                publicationYear: "",
+                language: "",
+                pages: "",
+                imageUrl: "",
+            });
+        }
+    }, [editingBook, isOpen]);
 
     const handleInputChange = (e) => {
         const { name, value } = e.target;
@@ -61,7 +92,7 @@ export default function AddBookModal({ isOpen, onClose, onAddBook }) {
                 className='modal-content'
                 onClick={(e) => e.stopPropagation()}>
                 <div className='modal-header'>
-                    <h2>Add Book</h2>
+                    <h2>{editingBook ? "Edit Book" : "Add Book"}</h2>
                 </div>
 
                 <form
@@ -160,7 +191,7 @@ export default function AddBookModal({ isOpen, onClose, onAddBook }) {
                         <button
                             type='submit'
                             className='btn-save'>
-                            SAVE
+                            {editingBook ? "UPDATE" : "SAVE"}
                         </button>
                     </div>
                 </form>

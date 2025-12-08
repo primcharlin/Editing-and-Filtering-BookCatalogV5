@@ -6,14 +6,42 @@ import BookFilter from "./BookFilter";
 import "./App.css";
 import data from "./data.json";
 
+const STORAGE_KEY = "bookCatalog_books";
+
 export default function App() {
     const [books, setBooks] = useState([]);
     const [isModalOpen, setIsModalOpen] = useState(false);
+    const [editingBook, setEditingBook] = useState(null);
     const [filterCriteria, setFilterCriteria] = useState({
         author: "",
     });
 
+    // Load books from localStorage on mount
     useEffect(() => {
+        const savedBooks = localStorage.getItem(STORAGE_KEY);
+        if (savedBooks) {
+            try {
+                const parsedBooks = JSON.parse(savedBooks);
+                setBooks(parsedBooks);
+            } catch (error) {
+                console.error("Error loading books from localStorage:", error);
+                // If error, load default data
+                loadDefaultBooks();
+            }
+        } else {
+            // If no saved books, load default data
+            loadDefaultBooks();
+        }
+    }, []);
+
+    // Save books to localStorage whenever books change
+    useEffect(() => {
+        if (books.length > 0) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(books));
+        }
+    }, [books]);
+
+    const loadDefaultBooks = () => {
         // Transform data to include selected property and use title as author
         const transformedData = data.map((book) => ({
             ...book,
@@ -26,14 +54,16 @@ export default function App() {
             isUserAdded: false, // Mark as default books
         }));
         setBooks(transformedData);
-    }, []);
+    };
 
     const handleAddBook = () => {
+        setEditingBook(null);
         setIsModalOpen(true);
     };
 
     const handleCloseModal = () => {
         setIsModalOpen(false);
+        setEditingBook(null);
     };
 
     const handleBookSelect = (bookId) => {
@@ -50,29 +80,59 @@ export default function App() {
     };
 
     const handleUpdateSelected = () => {
-        // No-op for now as requested
-        console.log("Update functionality not implemented yet");
+        const selectedBook = books.find((book) => book.selected);
+        if (selectedBook) {
+            setEditingBook(selectedBook);
+            setIsModalOpen(true);
+        }
     };
 
     const handleAddNewBook = (newBookData) => {
-        const newBook = {
-            isbn13: Date.now().toString(), // Generate unique ID
-            title: newBookData.title,
-            author: newBookData.author,
-            subtitle: newBookData.author, // Keep subtitle for compatibility
-            publisher: newBookData.publisher || "Unknown Publisher",
-            publicationYear: newBookData.publicationYear || "Unknown",
-            language: newBookData.language || "Unknown",
-            pages: newBookData.pages || "Unknown",
-            image:
-                newBookData.imageUrl ||
-                "https://via.placeholder.com/200x300?text=No+Image",
-            url: "#", // Default URL since it's not in the form
-            price: "N/A", // Default price since it's not in the form
-            selected: false,
-            isUserAdded: true, // Mark as user-added book
-        };
-        setBooks((prev) => [...prev, newBook]);
+        if (editingBook) {
+            // Update existing book
+            setBooks((prev) =>
+                prev.map((book) =>
+                    book.isbn13 === editingBook.isbn13
+                        ? {
+                              ...book,
+                              title: newBookData.title,
+                              author: newBookData.author,
+                              subtitle: newBookData.author,
+                              publisher:
+                                  newBookData.publisher || "Unknown Publisher",
+                              publicationYear:
+                                  newBookData.publicationYear || "Unknown",
+                              language: newBookData.language || "Unknown",
+                              pages: newBookData.pages || "Unknown",
+                              image:
+                                  newBookData.imageUrl ||
+                                  "https://via.placeholder.com/200x300?text=No+Image",
+                              selected: false,
+                          }
+                        : book
+                )
+            );
+        } else {
+            // Add new book
+            const newBook = {
+                isbn13: Date.now().toString(), // Generate unique ID
+                title: newBookData.title,
+                author: newBookData.author,
+                subtitle: newBookData.author, // Keep subtitle for compatibility
+                publisher: newBookData.publisher || "Unknown Publisher",
+                publicationYear: newBookData.publicationYear || "Unknown",
+                language: newBookData.language || "Unknown",
+                pages: newBookData.pages || "Unknown",
+                image:
+                    newBookData.imageUrl ||
+                    "https://via.placeholder.com/200x300?text=No+Image",
+                url: "#", // Default URL since it's not in the form
+                price: "N/A", // Default price since it's not in the form
+                selected: false,
+                isUserAdded: true, // Mark as user-added book
+            };
+            setBooks((prev) => [...prev, newBook]);
+        }
     };
 
     const handleFilterChange = (e) => {
@@ -158,6 +218,7 @@ export default function App() {
                 isOpen={isModalOpen}
                 onClose={handleCloseModal}
                 onAddBook={handleAddNewBook}
+                editingBook={editingBook}
             />
         </div>
     );
